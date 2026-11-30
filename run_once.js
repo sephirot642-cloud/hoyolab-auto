@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 // Import configuration
-const config = require('./config.js');
+const config = require("./config.js");
 
 // Import required modules
 const Command = require("./classes/command.js");
@@ -10,6 +10,7 @@ const Got = require("./classes/got.js");
 
 const Cache = require("./singleton/cache.js");
 const Logger = require("./singleton/logger.js");
+const TestNotification = require("./singleton/test-notification.js");
 const Utils = require("./singleton/utils.js");
 
 const HoyoLab = require("./hoyolab-modules/template.js");
@@ -49,7 +50,8 @@ async function main() {
       Got: await Got.initialize(),
       Cache: new Cache(),
       Logger: new Logger(config.loglevel),
-      Utils: new Utils()
+      Utils: new Utils(),
+      TestNotification
     };
 
     app.Logger.info("Client", "Loading configuration data");
@@ -89,6 +91,14 @@ async function main() {
       Platform,
       HoyoLab
     };
+
+    // Refresh cookies if stoken is configured (mints fresh ltoken_v2 & cookie_token_v2)
+    try {
+      await HoyoLab.refreshStoredCookies();
+    }
+    catch (err) {
+      app.Logger.warn("RunOnce", `Cookie refresh failed: ${err.message}`);
+    }
 
     // Login to all accounts
     const hoyoPromises = [];

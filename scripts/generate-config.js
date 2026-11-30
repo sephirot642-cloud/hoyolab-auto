@@ -17,6 +17,7 @@ const fs = require("fs");
 const path = require("path");
 
 const cookie           = process.env.HOYOLAB_COOKIE        || "";
+const language         = process.env.HOYOLAB_LANGUAGE      || "en-us";
 const telegramToken    = process.env.TELEGRAM_BOT_TOKEN    || "";
 const telegramChatId   = process.env.TELEGRAM_CHAT_ID      || "0";
 const discordWebhook   = process.env.DISCORD_WEBHOOK_URL   || "";
@@ -44,9 +45,35 @@ if (!hasTelegram && !hasDiscord) {
 }
 
 // -- Build config object (JSON is valid JSON5) --
+const mimoConfig = {
+    check: true,
+    shopPolicy: [
+        { category: "premiumCurrency", mode: "always" },
+        { category: "gameMaterials", mode: "conditional" },
+        { category: "hoyolabCosmetics", mode: "never" }
+    ],
+    redeem: true,
+    mentionOnSuccess: true,
+    lottery: true,
+    reservePoints: 0,
+    redeemDraw: true
+};
+
 const config = {
     loglevel: "info",
+    language,
     userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+    retry: {
+        attempts: 0,
+        delayMs: 1000,
+        timeoutMs: 30000
+    },
+    testNotification: {
+        enabled: false
+    },
+    notifications: {
+        checkIn: "all"
+    },
     platforms: [
         {
             id: 1,
@@ -75,7 +102,16 @@ const config = {
         blacklist: [],
         checkIn: "0 0 0 * * *",
         codeRedeem: "*/15 * * * *",
+        dailiesReminderHour: 21,
+        dailiesReminderMinute: 0,
+        dailiesReminderTimeZone: null,
         expedition: "0 */30 * * * *",
+        giftCodeRedeem: "0 */3 * * *",
+        mimo: "0 0 */6 * * *",
+        mimoRestock: true,
+        mimoJitter: 0,
+        hilichurl: "0 0 11 * * *",
+        hilichurlJitter: 0,
         missedCheckIn: "0 0 23 * * *",
         realmCurrency: "0 */1 * * *",
         shopStatus: "0 */1 * * *",
@@ -101,11 +137,14 @@ const config = {
             data: [{
                 cookie,
                 redeemCode: true,
+                mainRegion: "default",
+                redeemRegions: [],
                 dailiesCheck: true,
                 weekliesCheck: true,
                 realm:      { check: false, persistent: false },
                 stamina:    { check: false, threshold: 150, persistent: false },
                 expedition: { check: false, persistent: false },
+                hilichurl:  { check: true, redeem: true },
                 discord:    { userId: null }
             }]
         },
@@ -118,7 +157,7 @@ const config = {
                 redeemCode: true,
                 dailiesCheck: true,
                 weekliesCheck: true,
-                mimo: { check: true, jitter: 0, lottery: true, reservePoints: 0, redeemDraw: true },
+                mimo: { ...mimoConfig },
                 stamina:    { check: false, threshold: 230, persistent: false },
                 expedition: { check: false, persistent: false },
                 discord:    { userId: null }
@@ -133,7 +172,8 @@ const config = {
                 redeemCode: true,
                 shopStatus: false,
                 dailiesCheck: true,
-                mimo: { check: true, jitter: 0, lottery: true, reservePoints: 0, redeemDraw: true },
+                dailyLotteryCheck: true,
+                mimo: { ...mimoConfig },
                 stamina:  { check: false, threshold: 200, persistent: false },
                 discord:  { userId: null }
             }]
